@@ -28,6 +28,12 @@ const NAV = [
       { label: "Material", href: "/workspace/calculators/material", icon: "📐" },
     ],
   },
+  {
+    section: "FINANCE",
+    items: [
+      { label: "회계관리", href: "/workspace/accounting", icon: "💳" },
+    ],
+  },
 ];
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
