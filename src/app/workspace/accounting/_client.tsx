@@ -93,6 +93,14 @@ function TagSelect({
   newVal: string;
   setNewVal: (v: string) => void;
 }) {
+  async function handleAdd() {
+    const v = newVal.trim();
+    if (!v) return;
+    await onAddNew(v);
+    onChange(v);
+    setNewVal("");
+  }
+
   return (
     <div className="flex flex-wrap gap-1.5 items-center">
       {options.map(opt => (
@@ -107,21 +115,21 @@ function TagSelect({
           {opt}
         </button>
       ))}
-      <input
-        value={newVal}
-        onChange={e => setNewVal(e.target.value)}
-        onKeyDown={async e => {
-          if (e.key === "Enter" && newVal.trim()) {
-            e.preventDefault();
-            const v = newVal.trim();
-            await onAddNew(v);
-            onChange(v);
-            setNewVal("");
-          }
-        }}
-        placeholder="+ 추가"
-        className="text-xs px-2.5 py-1 border border-dashed border-gray-300 rounded-full focus:outline-none focus:border-gray-500 text-gray-500 w-16 placeholder-gray-300"
-      />
+      <div className="flex items-center gap-1">
+        <input
+          value={newVal}
+          onChange={e => setNewVal(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAdd(); } }}
+          placeholder="직접 입력"
+          className="text-xs px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:border-gray-500 text-gray-700 w-20"
+        />
+        <button
+          type="button"
+          onClick={handleAdd}
+          disabled={!newVal.trim()}
+          className="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-600 disabled:opacity-30 transition-colors font-medium"
+        >+</button>
+      </div>
     </div>
   );
 }
@@ -482,9 +490,15 @@ function SettingsModal({
                 setNewVal("");
               }
             }}
-            placeholder="+ 추가"
-            className="text-xs px-2.5 py-1 border border-dashed border-gray-300 rounded-full focus:outline-none focus:border-gray-500 text-gray-500 w-16 placeholder-gray-300"
+            placeholder="직접 입력"
+            className="text-xs px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:border-gray-500 text-gray-700 w-20"
           />
+          <button
+            type="button"
+            onClick={() => { if (newVal.trim()) { addItem(field, newVal.trim()); setNewVal(""); } }}
+            disabled={!newVal.trim()}
+            className="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-600 disabled:opacity-30 transition-colors font-medium"
+          >+</button>
         </div>
       </div>
     );
