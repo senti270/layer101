@@ -47,6 +47,7 @@ export default function WorkspaceProjectsPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const thumbRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
@@ -89,9 +90,13 @@ export default function WorkspaceProjectsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const url = await uploadImage(file, `portfolio/thumb_${Date.now()}`);
       setForm(f => ({ ...f, thumbnail: url }));
+    } catch (err) {
+      console.error("Thumbnail upload error:", err);
+      setUploadError(`업로드 실패: ${err instanceof Error ? err.message : String(err)}`);
     } finally { setUploading(false); if (thumbRef.current) thumbRef.current.value = ""; }
   }
 
@@ -99,9 +104,13 @@ export default function WorkspaceProjectsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const url = await uploadImage(file, `portfolio/cover_${Date.now()}`);
       setForm(f => ({ ...f, coverImage: url }));
+    } catch (err) {
+      console.error("Cover upload error:", err);
+      setUploadError(`업로드 실패: ${err instanceof Error ? err.message : String(err)}`);
     } finally { setUploading(false); if (coverRef.current) coverRef.current.value = ""; }
   }
 
@@ -109,6 +118,7 @@ export default function WorkspaceProjectsPage() {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const urls: string[] = [];
       for (const file of files) {
@@ -116,6 +126,9 @@ export default function WorkspaceProjectsPage() {
         urls.push(url);
       }
       setForm(f => ({ ...f, images: [...f.images, ...urls] }));
+    } catch (err) {
+      console.error("Gallery upload error:", err);
+      setUploadError(`업로드 실패: ${err instanceof Error ? err.message : String(err)}`);
     } finally { setUploading(false); if (galleryRef.current) galleryRef.current.value = ""; }
   }
 
@@ -220,6 +233,15 @@ export default function WorkspaceProjectsPage() {
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gray-400 resize-none" />
           </div>
+
+          {/* Upload error */}
+          {uploadError && (
+            <div className="mb-4 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-start gap-2">
+              <span className="shrink-0">⚠️</span>
+              <span>{uploadError}</span>
+              <button onClick={() => setUploadError(null)} className="ml-auto shrink-0 text-red-400 hover:text-red-600">✕</button>
+            </div>
+          )}
 
           {/* Images */}
           <div className="grid grid-cols-3 gap-4 mb-4">
