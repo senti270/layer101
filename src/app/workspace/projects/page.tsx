@@ -28,7 +28,7 @@ interface PortfolioProject {
 }
 
 const ALL_CATEGORIES = [
-  { id: "space-design", label: "SPACE DESIGN" },
+  { id: "space-design", label: "CURTAINS & BLINDS" },
   { id: "furniture", label: "FURNITURE" },
   { id: "interior", label: "INTERIOR" },
   { id: "popup", label: "POP-UP" },

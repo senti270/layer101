@@ -18,7 +18,7 @@ interface PortfolioProject {
 
 const CATEGORIES = [
   { id: "all", label: "ALL" },
-  { id: "space-design", label: "SPACE DESIGN" },
+  { id: "space-design", label: "CURTAINS & BLINDS" },
   { id: "furniture", label: "FURNITURE" },
   { id: "interior", label: "INTERIOR" },
   { id: "popup", label: "POP-UP" },
@@ -26,7 +26,7 @@ const CATEGORIES = [
 ];
 
 const CAT_LABELS: Record<string, string> = {
-  "space-design": "SPACE DESIGN",
+  "space-design": "CURTAINS & BLINDS",
   furniture: "FURNITURE",
   interior: "INTERIOR",
   popup: "POP-UP",

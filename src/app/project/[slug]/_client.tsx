@@ -23,7 +23,7 @@ interface PortfolioProject {
 }
 
 const CAT_LABELS: Record<string, string> = {
-  "space-design": "SPACE DESIGN",
+  "space-design": "CURTAINS & BLINDS",
   furniture: "FURNITURE",
   interior: "INTERIOR",
   popup: "POP-UP",
