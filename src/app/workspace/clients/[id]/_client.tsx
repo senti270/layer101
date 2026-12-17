@@ -68,6 +68,7 @@ interface ProjectFile {
   name: string;
   url: string;
   type: string;
+  fileDate?: string;
   uploadedAt: { toDate: () => Date } | null;
 }
 interface MeetingLog {
@@ -937,7 +938,10 @@ const FILE_ICON: Record<string, string> = { 계약서: "📄", 도면: "📐", �
 
 function FilesTab({ projectId, files }: { projectId: string; files: ProjectFile[] }) {
   const [fileType, setFileType] = useState<string>("기타");
+  const [fileDate, setFileDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [uploading, setUploading] = useState(false);
+  const [editingDateId, setEditingDateId] = useState<string | null>(null);
+  const [editingDateVal, setEditingDateVal] = useState<string>("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -953,6 +957,7 @@ function FilesTab({ projectId, files }: { projectId: string; files: ProjectFile[
           name: file.name,
           url,
           type: fileType,
+          fileDate,
           uploadedAt: serverTimestamp(),
         });
       }));
@@ -967,6 +972,17 @@ function FilesTab({ projectId, files }: { projectId: string; files: ProjectFile[
     await deleteDoc(doc(db, "projects", projectId, "files", id));
   }
 
+  async function saveDate(id: string) {
+    await updateDoc(doc(db, "projects", projectId, "files", id), { fileDate: editingDateVal });
+    setEditingDateId(null);
+  }
+
+  function displayDate(f: ProjectFile) {
+    if (f.fileDate) return f.fileDate;
+    if (f.uploadedAt) return f.uploadedAt.toDate().toLocaleDateString("ko-KR");
+    return "";
+  }
+
   return (
     <div>
       <div className="bg-gray-50 rounded-xl p-4 mb-6 space-y-3">
@@ -975,6 +991,8 @@ function FilesTab({ projectId, files }: { projectId: string; files: ProjectFile[
           className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-blue-400">
           {FILE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
+        <input type="date" value={fileDate} onChange={e => setFileDate(e.target.value)}
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-blue-400" />
         <button onClick={() => fileRef.current?.click()} disabled={uploading}
           className="w-full py-2.5 bg-gray-900 text-white text-sm rounded-lg hover:bg-gray-800 disabled:opacity-50 transition-colors">
           {uploading ? "업로드 중..." : "📎 파일 선택"}
@@ -994,9 +1012,22 @@ function FilesTab({ projectId, files }: { projectId: string; files: ProjectFile[
               <div className="flex-1 min-w-0">
                 <a href={f.url} target="_blank" rel="noreferrer"
                   className="text-sm font-medium text-gray-800 hover:text-blue-600 truncate block">{f.name}</a>
-                <p className="text-xs text-gray-400">
-                  {f.type}{f.uploadedAt ? ` · ${f.uploadedAt.toDate().toLocaleDateString("ko-KR")}` : ""}
-                </p>
+                <div className="flex items-center gap-1 mt-0.5">
+                  <span className="text-xs text-gray-400">{f.type} · </span>
+                  {editingDateId === f.id ? (
+                    <>
+                      <input type="date" value={editingDateVal} onChange={e => setEditingDateVal(e.target.value)}
+                        className="text-xs border border-gray-300 rounded px-1 py-0.5 focus:outline-none focus:border-blue-400" />
+                      <button onClick={() => saveDate(f.id)} className="text-xs text-blue-500 hover:text-blue-700 ml-1">저장</button>
+                      <button onClick={() => setEditingDateId(null)} className="text-xs text-gray-400 hover:text-gray-600 ml-1">취소</button>
+                    </>
+                  ) : (
+                    <button onClick={() => { setEditingDateId(f.id); setEditingDateVal(f.fileDate ?? f.uploadedAt?.toDate().toISOString().slice(0, 10) ?? ""); }}
+                      className="text-xs text-gray-400 hover:text-gray-700 underline underline-offset-2">
+                      {displayDate(f)}
+                    </button>
+                  )}
+                </div>
               </div>
               <button onClick={() => deleteFile(f.id)} className="text-red-400 hover:text-red-600 text-sm flex-shrink-0">✕</button>
             </div>
