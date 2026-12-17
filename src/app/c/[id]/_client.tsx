@@ -406,66 +406,94 @@ const STATUS_STYLE = {
   예정: "bg-gray-100 text-gray-400",
 } as const;
 
+const DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
+const BAR_COLOR: Record<string, string> = {
+  완료: "bg-green-400",
+  진행중: "bg-blue-400",
+  예정: "bg-gray-300",
+};
+
 function ScheduleGantt({ stages }: { stages: Stage[] }) {
   const sorted = [...stages].sort((a, b) => a.order - b.order).filter(s => s.plannedStart && s.plannedEnd);
   if (!sorted.length) return null;
 
   const minDate = sorted.reduce((m, s) => s.plannedStart < m ? s.plannedStart : m, sorted[0].plannedStart);
   const maxDate = sorted.reduce((m, s) => s.plannedEnd > m ? s.plannedEnd : m, sorted[0].plannedEnd);
-  const totalDays = Math.max(1, (new Date(maxDate).getTime() - new Date(minDate).getTime()) / 86400000 + 1);
-
   const todayStr = new Date().toISOString().slice(0, 10);
-  const todayPct = Math.min(100, Math.max(0, (new Date(todayStr).getTime() - new Date(minDate).getTime()) / 86400000 / totalDays * 100));
 
-  function pct(dateStr: string) {
-    return Math.min(100, Math.max(0, (new Date(dateStr).getTime() - new Date(minDate).getTime()) / 86400000 / totalDays * 100));
+  // build date list
+  const days: Date[] = [];
+  const cur = new Date(minDate);
+  const end = new Date(maxDate);
+  while (cur <= end) { days.push(new Date(cur)); cur.setDate(cur.getDate() + 1); }
+
+  // group days by month for header
+  type MonthGroup = { label: string; count: number };
+  const months: MonthGroup[] = [];
+  for (const d of days) {
+    const label = `${d.getMonth() + 1}월`;
+    if (!months.length || months[months.length - 1].label !== label) months.push({ label, count: 1 });
+    else months[months.length - 1].count++;
   }
 
-  const monthMarkers: { label: string; left: number }[] = [];
-  const start = new Date(minDate);
-  start.setDate(1);
-  while (true) {
-    const p = pct(`${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-01`);
-    if (p > 100) break;
-    monthMarkers.push({ label: `${start.getMonth() + 1}월`, left: p });
-    start.setMonth(start.getMonth() + 1);
-    if (start > new Date(maxDate)) break;
+  const COL = 22; // px per day column
+  const NAME_W = 72; // px for stage name column
+
+  function isInRange(d: Date, s: Stage) {
+    const ds = d.toISOString().slice(0, 10);
+    return s.plannedStart <= ds && ds <= s.plannedEnd;
   }
 
   return (
-    <div className="mb-6">
-      <p className="text-xs text-gray-400 mb-2">{minDate} ~ {maxDate}</p>
-      <div className="relative">
-        {/* month markers */}
-        <div className="relative h-5 mb-1">
-          {monthMarkers.map((m, i) => (
-            <span key={i} className="absolute text-[10px] text-gray-400 -translate-x-1/2" style={{ left: `${m.left}%` }}>{m.label}</span>
+    <div className="mb-6 overflow-x-auto rounded-xl border border-gray-100">
+      <div style={{ minWidth: NAME_W + days.length * COL }}>
+        {/* month row */}
+        <div className="flex">
+          <div style={{ width: NAME_W, minWidth: NAME_W }} className="border-b border-r border-gray-200 bg-gray-50" />
+          {months.map((m, i) => (
+            <div key={i} style={{ width: m.count * COL }} className="text-center text-[10px] font-semibold text-gray-600 border-b border-r border-gray-200 bg-gray-50 py-0.5">
+              {m.label}
+            </div>
           ))}
         </div>
-        {/* today line + bars */}
-        <div className="relative space-y-1.5">
-          {todayStr >= minDate && todayStr <= maxDate && (
-            <div className="absolute top-0 bottom-0 w-px bg-red-400 z-10" style={{ left: `${todayPct}%` }} />
-          )}
-          {sorted.map((s, i) => {
-            const left = pct(s.plannedStart);
-            const right = pct(s.plannedEnd);
-            const width = Math.max(right - left, 1);
+        {/* day row */}
+        <div className="flex">
+          <div style={{ width: NAME_W, minWidth: NAME_W }} className="border-b border-r border-gray-200 bg-gray-50 text-[9px] text-gray-400 flex items-center justify-center">공정</div>
+          {days.map((d, i) => {
+            const isToday = d.toISOString().slice(0, 10) === todayStr;
+            const dow = d.getDay();
             return (
-              <div key={i} className="relative h-7 bg-gray-50 rounded-lg overflow-hidden">
-                <div
-                  className={`absolute top-1 bottom-1 rounded-md ${
-                    s.status === "완료" ? "bg-green-400" : s.status === "진행중" ? "bg-blue-400" : "bg-gray-300"
-                  }`}
-                  style={{ left: `${left}%`, width: `${width}%` }}
-                />
-                <span className="absolute inset-0 flex items-center px-2 text-[11px] font-medium text-gray-700 truncate z-10 pointer-events-none">
-                  {s.name}
-                </span>
+              <div key={i} style={{ width: COL }}
+                className={`text-center text-[9px] border-b border-r border-gray-200 py-0.5 flex flex-col items-center leading-tight
+                  ${isToday ? "bg-red-50 font-bold text-red-500" : dow === 0 ? "text-red-300" : dow === 6 ? "text-blue-300" : "text-gray-500"}`}>
+                <span>{d.getDate()}</span>
+                <span className="text-[8px] opacity-70">{DOW_KO[dow]}</span>
               </div>
             );
           })}
         </div>
+        {/* stage rows */}
+        {sorted.map((s, si) => (
+          <div key={si} className="flex">
+            <div style={{ width: NAME_W, minWidth: NAME_W }}
+              className="border-b border-r border-gray-200 px-1.5 flex items-center text-[10px] text-gray-700 font-medium truncate bg-white">
+              {s.name}
+            </div>
+            {days.map((d, di) => {
+              const inRange = isInRange(d, s);
+              const isToday = d.toISOString().slice(0, 10) === todayStr;
+              return (
+                <div key={di} style={{ width: COL, height: 24 }}
+                  className={`border-b border-r border-gray-100 relative
+                    ${isToday ? "bg-red-50" : ""}`}>
+                  {inRange && (
+                    <div className={`absolute inset-y-1 inset-x-0.5 rounded-sm ${BAR_COLOR[s.status]}`} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
