@@ -649,7 +649,17 @@ const DOW_KO_WS = ["일", "월", "화", "수", "목", "금", "토"];
 const BAR_COLOR_WS: Record<string, string> = { 완료: "bg-green-400", 진행중: "bg-blue-400", 예정: "bg-gray-300" };
 
 function ScheduleGantt({ stages }: { stages: Stage[] }) {
-  const sorted = [...stages].sort((a, b) => a.order - b.order).filter(s => s.plannedStart && s.plannedEnd);
+  const todayG = new Date().toISOString().slice(0, 10);
+  function statusForGantt(s: Stage): Stage["status"] {
+    if (s.status === "완료") return "완료";
+    if (!s.plannedStart || !s.plannedEnd) return "예정";
+    if (todayG >= s.plannedStart && todayG <= s.plannedEnd) return "진행중";
+    if (todayG > s.plannedEnd) return "완료";
+    return "예정";
+  }
+  const sorted = [...stages].filter(s => s.plannedStart && s.plannedEnd)
+    .sort((a, b) => a.plannedStart.localeCompare(b.plannedStart))
+    .map(s => ({ ...s, status: statusForGantt(s) }));
   if (!sorted.length) return null;
 
   const minDate = sorted.reduce((m, s) => s.plannedStart < m ? s.plannedStart : m, sorted[0].plannedStart);
@@ -764,7 +774,15 @@ function ScheduleTab({ project, projectId }: { project: Project; projectId: stri
     }
   }
 
-  const done = stages.filter(s => s.status === "완료").length;
+  const todayWS = new Date().toISOString().slice(0, 10);
+  function autoStatusWS(s: Stage): Stage["status"] {
+    if (s.status === "완료") return "완료";
+    if (!s.plannedStart || !s.plannedEnd) return "예정";
+    if (todayWS >= s.plannedStart && todayWS <= s.plannedEnd) return "진행중";
+    if (todayWS > s.plannedEnd) return "완료";
+    return "예정";
+  }
+  const done = stages.filter(s => autoStatusWS(s) === "완료").length;
 
   return (
     <div>
@@ -799,10 +817,12 @@ function ScheduleTab({ project, projectId }: { project: Project; projectId: stri
               <input type="date" value={stage.plannedEnd} onChange={e => updateStage(i, "plannedEnd", e.target.value)}
                 className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-blue-400" />
             </div>
-            <select value={stage.status} onChange={e => updateStage(i, "status", e.target.value as Stage["status"])}
-              className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:border-blue-400">
-              {STAGE_STATUS.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <label className="flex items-center gap-2 cursor-pointer w-fit">
+              <input type="checkbox" checked={stage.status === "완료"}
+                onChange={e => updateStage(i, "status", e.target.checked ? "완료" : "예정")}
+                className="w-4 h-4 rounded accent-green-600" />
+              <span className="text-sm text-gray-600">완료 처리</span>
+            </label>
           </div>
         ))}
       </div>

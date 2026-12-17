@@ -413,8 +413,22 @@ const BAR_COLOR: Record<string, string> = {
   예정: "bg-gray-300",
 };
 
+function autoStatus(stage: Stage): Stage["status"] {
+  if (stage.status === "완료") return "완료";
+  const today = new Date().toISOString().slice(0, 10);
+  if (!stage.plannedStart || !stage.plannedEnd) return "예정";
+  if (today >= stage.plannedStart && today <= stage.plannedEnd) return "진행중";
+  if (today > stage.plannedEnd) return "완료";
+  return "예정";
+}
+
+function sortByStart(stages: Stage[]) {
+  return [...stages].filter(s => s.plannedStart && s.plannedEnd)
+    .sort((a, b) => a.plannedStart.localeCompare(b.plannedStart));
+}
+
 function ScheduleGantt({ stages }: { stages: Stage[] }) {
-  const sorted = [...stages].sort((a, b) => a.order - b.order).filter(s => s.plannedStart && s.plannedEnd);
+  const sorted = sortByStart(stages).map(s => ({ ...s, status: autoStatus(s) }));
   if (!sorted.length) return null;
 
   const minDate = sorted.reduce((m, s) => s.plannedStart < m ? s.plannedStart : m, sorted[0].plannedStart);
@@ -502,8 +516,9 @@ function ScheduleGantt({ stages }: { stages: Stage[] }) {
 function ScheduleTab({ stages }: { stages: Stage[] }) {
   if (!stages.length) return <Empty icon="📅" text="아직 등록된 공정표가 없습니다." />;
 
-  const done = stages.filter(s => s.status === "완료").length;
-  const pct = Math.round((done / stages.length) * 100);
+  const computed = sortByStart(stages).map(s => ({ ...s, status: autoStatus(s) }));
+  const done = computed.filter(s => s.status === "완료").length;
+  const pct = Math.round((done / computed.length) * 100);
 
   return (
     <div>
@@ -515,13 +530,13 @@ function ScheduleTab({ stages }: { stages: Stage[] }) {
         <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
           <div className="h-full bg-gray-900 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
         </div>
-        <p className="text-xs text-gray-400 mt-1.5">{done}/{stages.length} 완료</p>
+        <p className="text-xs text-gray-400 mt-1.5">{done}/{computed.length} 완료</p>
       </div>
 
       <ScheduleGantt stages={stages} />
 
       <div className="space-y-2">
-        {[...stages].sort((a, b) => a.order - b.order).map((stage, i) => (
+        {computed.map((stage, i) => (
           <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-gray-50">
             <div className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
               stage.status === "완료" ? "bg-green-500" : stage.status === "진행중" ? "bg-blue-500" : "bg-gray-300"
