@@ -406,6 +406,71 @@ const STATUS_STYLE = {
   예정: "bg-gray-100 text-gray-400",
 } as const;
 
+function ScheduleGantt({ stages }: { stages: Stage[] }) {
+  const sorted = [...stages].sort((a, b) => a.order - b.order).filter(s => s.plannedStart && s.plannedEnd);
+  if (!sorted.length) return null;
+
+  const minDate = sorted.reduce((m, s) => s.plannedStart < m ? s.plannedStart : m, sorted[0].plannedStart);
+  const maxDate = sorted.reduce((m, s) => s.plannedEnd > m ? s.plannedEnd : m, sorted[0].plannedEnd);
+  const totalDays = Math.max(1, (new Date(maxDate).getTime() - new Date(minDate).getTime()) / 86400000 + 1);
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayPct = Math.min(100, Math.max(0, (new Date(todayStr).getTime() - new Date(minDate).getTime()) / 86400000 / totalDays * 100));
+
+  function pct(dateStr: string) {
+    return Math.min(100, Math.max(0, (new Date(dateStr).getTime() - new Date(minDate).getTime()) / 86400000 / totalDays * 100));
+  }
+
+  const monthMarkers: { label: string; left: number }[] = [];
+  const start = new Date(minDate);
+  start.setDate(1);
+  while (true) {
+    const p = pct(`${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-01`);
+    if (p > 100) break;
+    monthMarkers.push({ label: `${start.getMonth() + 1}월`, left: p });
+    start.setMonth(start.getMonth() + 1);
+    if (start > new Date(maxDate)) break;
+  }
+
+  return (
+    <div className="mb-6">
+      <p className="text-xs text-gray-400 mb-2">{minDate} ~ {maxDate}</p>
+      <div className="relative">
+        {/* month markers */}
+        <div className="relative h-5 mb-1">
+          {monthMarkers.map((m, i) => (
+            <span key={i} className="absolute text-[10px] text-gray-400 -translate-x-1/2" style={{ left: `${m.left}%` }}>{m.label}</span>
+          ))}
+        </div>
+        {/* today line + bars */}
+        <div className="relative space-y-1.5">
+          {todayStr >= minDate && todayStr <= maxDate && (
+            <div className="absolute top-0 bottom-0 w-px bg-red-400 z-10" style={{ left: `${todayPct}%` }} />
+          )}
+          {sorted.map((s, i) => {
+            const left = pct(s.plannedStart);
+            const right = pct(s.plannedEnd);
+            const width = Math.max(right - left, 1);
+            return (
+              <div key={i} className="relative h-7 bg-gray-50 rounded-lg overflow-hidden">
+                <div
+                  className={`absolute top-1 bottom-1 rounded-md ${
+                    s.status === "완료" ? "bg-green-400" : s.status === "진행중" ? "bg-blue-400" : "bg-gray-300"
+                  }`}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                />
+                <span className="absolute inset-0 flex items-center px-2 text-[11px] font-medium text-gray-700 truncate z-10 pointer-events-none">
+                  {s.name}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ScheduleTab({ stages }: { stages: Stage[] }) {
   if (!stages.length) return <Empty icon="📅" text="아직 등록된 공정표가 없습니다." />;
 
@@ -424,6 +489,8 @@ function ScheduleTab({ stages }: { stages: Stage[] }) {
         </div>
         <p className="text-xs text-gray-400 mt-1.5">{done}/{stages.length} 완료</p>
       </div>
+
+      <ScheduleGantt stages={stages} />
 
       <div className="space-y-2">
         {[...stages].sort((a, b) => a.order - b.order).map((stage, i) => (
