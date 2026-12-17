@@ -537,6 +537,10 @@ export default function AccountingClient() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [monthFilter, setMonthFilter] = useState(currentMonth);
   const [projectFilter, setProjectFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [counterpartyFilter, setCounterpartyFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"" | EntryType>("");
   const [showModal, setShowModal] = useState(false);
   const [editEntry, setEditEntry] = useState<AccountingEntry | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -579,9 +583,23 @@ export default function AccountingClient() {
     return () => window.removeEventListener("paste", handler);
   }, [showModal]);
 
-  const filtered = entries.filter(e =>
-    e.date.startsWith(monthFilter) && (!projectFilter || e.projectId === projectFilter)
-  );
+  const filtered = entries.filter(e => {
+    if (monthFilter && !e.date.startsWith(monthFilter)) return false;
+    if (projectFilter && e.projectId !== projectFilter) return false;
+    if (typeFilter && e.type !== typeFilter) return false;
+    if (categoryFilter && e.category !== categoryFilter) return false;
+    if (counterpartyFilter && e.counterparty !== counterpartyFilter) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      if (
+        !e.description?.toLowerCase().includes(q) &&
+        !e.counterparty?.toLowerCase().includes(q) &&
+        !e.category?.toLowerCase().includes(q) &&
+        !e.note?.toLowerCase().includes(q)
+      ) return false;
+    }
+    return true;
+  });
 
   const totalIn = filtered.filter(e => e.type === "입금").reduce((s, e) => s + (e.amount || 0), 0);
   const totalOut = filtered.filter(e => e.type === "출금").reduce((s, e) => s + (e.amount || 0), 0);
@@ -721,23 +739,67 @@ export default function AccountingClient() {
 
       <div className="max-w-6xl mx-auto px-6 py-6">
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <input
-            type="month"
-            value={monthFilter}
-            onChange={e => setMonthFilter(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-200 bg-white"
-          />
-          <select
-            value={projectFilter}
-            onChange={e => setProjectFilter(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-200 bg-white"
-          >
-            <option value="">전체 프로젝트</option>
-            {projects.map(p => (
-              <option key={p.id} value={p.id}>{p.name} ({p.clientName})</option>
+        <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6 space-y-3">
+          {/* Row 1: 검색 + 월 */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[180px]">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35m0 0A7 7 0 1116.65 16.65z" />
+              </svg>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="내역, 거래처, 카테고리 검색..."
+                className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-200"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="month"
+                value={monthFilter}
+                onChange={e => setMonthFilter(e.target.value)}
+                className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-200 bg-white"
+              />
+              {monthFilter && (
+                <button onClick={() => setMonthFilter("")} className="text-xs text-gray-400 hover:text-gray-700 px-2 py-2 border border-gray-200 rounded-lg bg-white whitespace-nowrap">전체 월</button>
+              )}
+            </div>
+          </div>
+          {/* Row 2: 구분, 거래처, 카테고리, 프로젝트 */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* 구분 */}
+            {(["", "입금", "출금"] as const).map(v => (
+              <button key={v} onClick={() => setTypeFilter(v)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  typeFilter === v
+                    ? v === "입금" ? "bg-blue-600 text-white" : v === "출금" ? "bg-red-500 text-white" : "bg-gray-900 text-white"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`}>
+                {v === "" ? "전체" : v}
+              </button>
             ))}
-          </select>
+            <div className="w-px h-5 bg-gray-200 mx-1" />
+            <select value={counterpartyFilter} onChange={e => setCounterpartyFilter(e.target.value)}
+              className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-200 bg-white">
+              <option value="">전체 거래처</option>
+              {settings.counterparties.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
+              className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-200 bg-white">
+              <option value="">전체 카테고리</option>
+              {settings.categories.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={projectFilter} onChange={e => setProjectFilter(e.target.value)}
+              className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-200 bg-white">
+              <option value="">전체 프로젝트</option>
+              {projects.map(p => <option key={p.id} value={p.id}>{p.name} ({p.clientName})</option>)}
+            </select>
+            {(searchQuery || !monthFilter || typeFilter || categoryFilter || counterpartyFilter || projectFilter) && (
+              <button onClick={() => { setSearchQuery(""); setMonthFilter(currentMonth); setTypeFilter(""); setCategoryFilter(""); setCounterpartyFilter(""); setProjectFilter(""); }}
+                className="text-xs text-red-400 hover:text-red-600 px-2 py-1.5">초기화</button>
+            )}
+          </div>
         </div>
 
         {/* Summary cards */}
