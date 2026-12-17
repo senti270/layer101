@@ -85,7 +85,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "개요" },
   { id: "surveys", label: "설문/룩북" },
   { id: "meeting", label: "미팅기록" },
-  { id: "progress", label: "공사현황" },
+  { id: "progress", label: "진행현황" },
   { id: "schedule", label: "공정표" },
   { id: "materials", label: "마감재" },
   { id: "files", label: "파일" },

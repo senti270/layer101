@@ -81,7 +81,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "survey", label: "설문결과" },
   { id: "lookbook", label: "룩북" },
   { id: "meeting", label: "미팅기록" },
-  { id: "progress", label: "공사현황" },
+  { id: "progress", label: "진행현황" },
   { id: "schedule", label: "공정표" },
   { id: "materials", label: "마감재" },
   { id: "files", label: "파일" },
@@ -218,7 +218,7 @@ const QUICK_LINKS: { label: string; icon: string; tab: Tab }[] = [
   { label: "설문결과", icon: "📊", tab: "survey" },
   { label: "룩북", icon: "🖼️", tab: "lookbook" },
   { label: "미팅기록", icon: "📝", tab: "meeting" },
-  { label: "공사현황", icon: "🏗️", tab: "progress" },
+  { label: "진행현황", icon: "🏗️", tab: "progress" },
   { label: "공정표", icon: "📅", tab: "schedule" },
   { label: "마감재", icon: "🪵", tab: "materials" },
   { label: "파일", icon: "📁", tab: "files" },
@@ -367,7 +367,7 @@ function LookbookTab({ lookReviews, styles }: { lookReviews: LookReview[]; style
   );
 }
 
-// ── Tab: 공사현황 ──────────────────────────────────────────────────────────
+// ── Tab: 진행현황 ──────────────────────────────────────────────────────────
 function ProgressTab({ logs }: { logs: ProgressLog[] }) {
   const { lb, openLb, closeLb, prevLb, nextLb } = useLightbox();
   if (!logs.length) return <Empty icon="🏗️" text="아직 등록된 공사 현황이 없습니다." />;
